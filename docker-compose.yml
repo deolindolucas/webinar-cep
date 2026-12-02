@@ -38,6 +38,27 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Baixa o módulo CEP Window Inspector direto do GitHub do autor, Kaspars Mednis.
+  # CWI_REF fixa o commit testado; use CWI_REF=main para a versão mais recente.
+  cep-window-inspector:
+    image: alpine:3
+    environment:
+      CWI_REF: ${CWI_REF:-33e4684de7a92daae59a93c34a7599e3ac8dfb68}
+    volumes:
+      - cwi:/module
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ "$$(cat /module/.ref 2>/dev/null)" != "$$CWI_REF" ]; then
+          rm -rf /module/* /module/.ref
+          wget -qO- "https://github.com/madKaspars/cep-window-inspector-for-zabbix/archive/$$CWI_REF.tar.gz" | tar -xz -C /module --strip-components=1
+          echo "$$CWI_REF" > /module/.ref
+        fi
+        echo "CEP Window Inspector em $$CWI_REF"
+    restart: "no"
+
   zabbix-web:
     image: zabbix/zabbix-web-nginx-pgsql:${ZABBIX_TAG:-ubuntu-8.0.0}
     environment:
@@ -45,11 +66,14 @@ services:
       ZBX_SERVER_HOST: zabbix-server
       PHP_TZ: ${TZ:-America/Sao_Paulo}
     volumes:
-      - ./modules/cep-window-inspector:/usr/share/zabbix/modules/cep-window-inspector:ro
+      - cwi:/usr/share/zabbix/modules/cep-window-inspector:ro
     ports:
       - "${WEB_PORT:-8080}:8080"
     depends_on:
-      - zabbix-server
+      zabbix-server:
+        condition: service_started
+      cep-window-inspector:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   # Roda uma vez: espera o Zabbix subir e cria o host workshop, os itens, as triggers,
@@ -70,3 +94,4 @@ services:
 
 volumes:
   pgdata:
+  cwi:

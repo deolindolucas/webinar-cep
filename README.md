@@ -7,7 +7,9 @@ Um `docker compose up` sobe um Zabbix 8.0 com o laboratório pronto:
 - host **workshop** com 7 itens trapper e as triggers dos labs;
 - **7 regras CEP** (*Data collection → Event processing*), uma demonstração para cada tipo de janela;
 - **scripts no menu do host** (pasta *Webinar CEP*) que disparam cada lab com `zabbix_sender`;
-- módulo **CEP Window Inspector** (*Monitoring → CEP windows*), para ver as janelas por dentro.
+- módulo **[CEP Window Inspector](https://github.com/madKaspars/cep-window-inspector-for-zabbix)**, de Kaspars Mednis (*Monitoring → CEP windows*), para ver as janelas por dentro. O compose baixa o módulo direto do repositório do autor.
+
+Os slides do webinar estão em [`slides/`](slides/) (PDF e PPTX).
 
 > Ambiente para estudo. Usa as senhas padrão do Zabbix e não deve ser exposto como produção.
 
@@ -92,5 +94,5 @@ Nesse caso o `zabbix_sender` e o `EnableGlobalScripts=1` no server ficam por sua
 ## Créditos e licença
 
 - Os labs foram adaptados do workshop de CEP de **Kaspars Mednis** no Zabbix Summit 2026.
-- O módulo [CEP Window Inspector](https://github.com/madKaspars/cep-window-inspector-for-zabbix) é de Kaspars Mednis (AGPL-3.0). Ele está incluído em `modules/cep-window-inspector` sem alterações, com a licença e os avisos originais. É um módulo educacional, não recomendado para produção.
+- O módulo [CEP Window Inspector](https://github.com/madKaspars/cep-window-inspector-for-zabbix) é de **Kaspars Mednis** (AGPL-3.0), um módulo educacional, não recomendado para produção. Este repositório não copia o módulo: o serviço `cep-window-inspector` do compose baixa o código do repositório dele, fixado no commit testado. Para a versão mais recente: `CWI_REF=main docker compose up -d`.
 - Este projeto é distribuído sob a **GNU AGPL v3** (veja `LICENSE`).
