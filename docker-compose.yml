@@ -1,0 +1,72 @@
+# Webinar CEP: Zabbix 8.0 com o laboratório de CEP pronto.
+#
+#   docker compose up -d
+#   aguarde ~2 min e acesse http://<ip>:8080  (Admin / zabbix)
+#
+# Ambiente educacional: senhas padrão e banco descartável.
+name: webinar-cep
+
+x-db: &db
+  DB_SERVER_HOST: postgres
+  POSTGRES_USER: zabbix
+  POSTGRES_PASSWORD: zabbix
+  POSTGRES_DB: zabbix
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:${ZABBIX_TAG:-ubuntu-8.0.0}
+    environment:
+      <<: *db
+      ZBX_ENABLEGLOBALSCRIPTS: "1"     # os scripts do menu rodam no server (o zabbix_sender já vem na imagem)
+      ZBX_CACHEUPDATEFREQUENCY: "10"   # regras CEP novas entram em ~10 s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:${ZABBIX_TAG:-ubuntu-8.0.0}
+    environment:
+      <<: *db
+      ZBX_SERVER_HOST: zabbix-server
+      PHP_TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - ./modules/cep-window-inspector:/usr/share/zabbix/modules/cep-window-inspector:ro
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      - zabbix-server
+    restart: unless-stopped
+
+  # Roda uma vez: espera o Zabbix subir e cria o host workshop, os itens, as triggers,
+  # as regras CEP, os scripts do menu e habilita o módulo CEP Window Inspector.
+  provision:
+    image: python:3.12-alpine
+    volumes:
+      - ./cep_lab.py:/lab/cep_lab.py:ro
+    command: >
+      python -u /lab/cep_lab.py setup
+      --url http://zabbix-web:8080
+      --user Admin --password zabbix
+      --module cep-window-inspector
+      --wait 600
+    depends_on:
+      - zabbix-web
+    restart: "no"
+
+volumes:
+  pgdata:
